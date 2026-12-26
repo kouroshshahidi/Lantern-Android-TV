@@ -1,4 +1,5 @@
 import 'package:animated_toggle_switch/animated_toggle_switch.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -70,6 +71,13 @@ class VPNSwitch extends HookConsumerWidget {
       focusNode: focusNode,
       enabled: !PlatformUtils.isTv || isCurrent,
       onShowFocusHighlight: (value) => showFocus.value = value,
+      // Explicitly bind TV remote OK/Select/Enter keys so ancestor shortcuts
+      // or remote firmware variations never swallow the VPN toggle.
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+      },
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(
           onInvoke: (_) {
@@ -160,6 +168,18 @@ class VPNSwitch extends HookConsumerWidget {
     // switch keeps its bounds whether or not it has focus.
     return Container(
       padding: const EdgeInsets.all(8),
+      decoration: ring == null
+          ? null
+          : BoxDecoration(
+              borderRadius: BorderRadius.circular(100),
+              boxShadow: [
+                BoxShadow(
+                  color: ring.top.color.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(100),
         border: ring,

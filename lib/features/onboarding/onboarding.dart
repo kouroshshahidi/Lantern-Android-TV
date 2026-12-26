@@ -32,6 +32,19 @@ class _OnboardingState extends ConsumerState<Onboarding> {
     final controller = useState(FlutterCarouselController());
     final pageIndex = useState(0);
     final selectedRouteMode = useState(RoutingMode.smart);
+    final primaryFocusNode = useFocusNode(debugLabel: 'OnboardingPrimary');
+    useEffect(() {
+      if (!PlatformUtils.isTv) return null;
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        if (primaryFocusNode.context != null) {
+          primaryFocusNode.requestFocus();
+        }
+      });
+      return null;
+    }, const []);
     final appSetting = ref.read(appSettingProvider);
     // Once shown, the page stays for this run, so a flag that changes cannot
     // pull it out from under the user.
@@ -207,6 +220,7 @@ class _OnboardingState extends ConsumerState<Onboarding> {
               ),
               PrimaryButton(
                 key: const Key('onboarding.primary'),
+                focusNode: primaryFocusNode,
                 label: pageIndex.value == 0
                     ? 'get_started'.i18n
                     : onExtensionPage

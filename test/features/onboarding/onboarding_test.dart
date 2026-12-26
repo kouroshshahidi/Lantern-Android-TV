@@ -654,4 +654,24 @@ void main() {
       expect(h.router.pushed, isEmpty);
     });
   });
+
+  testWidgets(
+    'auto-focuses the primary button on TV so D-pad select advances immediately',
+    (tester) async {
+      PlatformUtils.isTv = true;
+      addTearDown(() => PlatformUtils.isTv = false);
+      await _pump(tester, size: _flowSize);
+      await tester.pumpAndSettle();
+
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'OnboardingPrimary',
+      );
+      expect(find.byKey(const Key('onboarding.skip')), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('onboarding.skip')), findsNothing);
+    },
+  );
 }

@@ -23,6 +23,8 @@ class _FakeVpnNotifier extends VpnNotifier {
     toggles++;
     return right('ok');
   }
+
+  void setStatus(VPNStatus status) => state = status;
 }
 
 class _FakeVpnStatus extends VPNStatusNotifier {
@@ -63,6 +65,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(vpn.toggles, 1);
   });
+
+  testWidgets('Enter and NumpadEnter toggle the VPN on TV', (tester) async {
+    PlatformUtils.isTv = true;
+    final vpn = await pumpSwitch(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
+    await tester.pumpAndSettle();
+    expect(vpn.toggles, 2);
+  });
+
+  testWidgets(
+    'focus stays anchored on VPNSwitch across VPN state transitions on TV',
+    (tester) async {
+      PlatformUtils.isTv = true;
+      final vpn = await pumpSwitch(tester);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'VPNSwitch');
+
+      for (final next in [
+        VPNStatus.connecting,
+        VPNStatus.connected,
+        VPNStatus.disconnecting,
+        VPNStatus.disconnected,
+      ]) {
+        vpn.setStatus(next);
+        // Use pump() rather than pumpAndSettle(): CircularProgressIndicator
+        // animates continuously during connecting/disconnecting.
+        await tester.pump();
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'VPNSwitch',
+          reason: 'focus must remain anchored in $next',
+        );
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      expect(vpn.toggles, 1);
+    },
+  );
 
   testWidgets('a route pushed over the switch takes focus away from it', (
     tester,

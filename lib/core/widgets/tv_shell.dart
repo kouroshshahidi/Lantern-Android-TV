@@ -36,7 +36,8 @@ class TvShell extends ConsumerStatefulWidget {
   ConsumerState<TvShell> createState() => _TvShellState();
 }
 
-class _TvShellState extends ConsumerState<TvShell> {
+class _TvShellState extends ConsumerState<TvShell>
+    with WidgetsBindingObserver {
   final _leftScope = FocusScopeNode(debugLabel: 'TvShell.left');
   final _rightScope = FocusScopeNode(debugLabel: 'TvShell.right');
   final _switchNode = FocusNode(debugLabel: 'VPNSwitch');
@@ -45,10 +46,22 @@ class _TvShellState extends ConsumerState<TvShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Android starts in touch highlight mode, so no ring would show until
     // the first key press; a TV only has keys.
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Returning from an external Android Activity (e.g. the system
+    // VpnService.prepare() consent dialog) does not change ModalRoute.isCurrent.
+    // Re-anchor focus if the window lost primaryFocus while paused.
+    if (state == AppLifecycleState.resumed &&
+        (ModalRoute.of(context)?.isCurrent ?? true)) {
+      _restoreFocus();
+    }
   }
 
   @override
@@ -61,6 +74,7 @@ class _TvShellState extends ConsumerState<TvShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _leftScope.dispose();
     _rightScope.dispose();
     _switchNode.dispose();

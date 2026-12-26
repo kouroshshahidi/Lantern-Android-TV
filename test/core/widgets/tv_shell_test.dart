@@ -789,4 +789,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(focusedLabel(), 'VPNSwitch');
   });
+
+  testWidgets(
+    'resuming from an external activity restores focus to the switch on Home',
+    (tester) async {
+      await pumpShell(tester, routeName: Home.name);
+      expect(focusedLabel(), 'VPNSwitch');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(focusedLabel(), isNot('VPNSwitch'));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(focusedLabel(), 'VPNSwitch');
+    },
+  );
 }
